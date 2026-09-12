@@ -153,11 +153,24 @@
       <div class="hint">발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → "API 키 만들기" (무료)</div>
     </div>
     <div class="row2">
-      <div class="field"><label>모델</label>
+      <div class="field"><label>모델 <span style="font-weight:400;color:var(--sub)">("연결 테스트"를 누르면 사용 가능한 최신 목록으로 갱신돼요)</span></label>
         <select id="modelSel">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (권장)</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (빠름·저렴)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (고품질·느림)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (최신 · 권장)</option>
+          <option value="gemini-3.7-flash">gemini-3.7-flash</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (빠름·저렴)</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (가장 저렴)</option>
+          <option value="gemini-3.1-pro">gemini-3.1-pro (프리뷰 · 고품질·느림)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash (구형)</option>
+          <option value="__custom">직접 입력…</option>
+        </select>
+        <input type="text" id="modelCustom" placeholder="예: gemini-4.0-flash" style="display:none;margin-top:6px"></div>
+      <div class="field"><label>생각 깊이 <span style="font-weight:400;color:var(--sub)">(3.x 모델)</span></label>
+        <select id="thinkSel">
+          <option value="low">빠름 (low) — 분석·글쓰기에 충분</option>
+          <option value="medium" selected>균형 (medium) — Google 권장 기본</option>
+          <option value="high">깊게 (high) — 느리고 비용 높음</option>
         </select></div>
       <div class="field"><label>키 저장 방식</label>
         <select id="keyPersist">
@@ -591,10 +604,12 @@ var YC = (function(){
   var OUTLINE_SECTION = { type:'OBJECT', properties:{ heading:{type:'STRING'}, summary:{type:'STRING'}, photos:{type:'ARRAY', items:{type:'INTEGER'}} }, required:['heading','summary','photos'] };
   var OUTLINE_SCHEMA = { type:'OBJECT', properties:{ reflect:{type:'ARRAY', items:OUTLINE_SECTION}, share:{type:'ARRAY', items:OUTLINE_SECTION} }, required:['reflect','share'] };
 
-  function genConfig(model, schema){
-    var cfg = { maxOutputTokens: 8192, responseMimeType:'application/json' };
+  function isGen3(model){ var m=/^gemini-(\d+)/.exec(model||''); return !!m && +m[1]>=3; }
+  function genConfig(model, schema, think){
+    var g3=isGen3(model);
+    var cfg = { maxOutputTokens: g3?16384:8192, responseMimeType:'application/json' };
     if(schema) cfg.responseSchema = schema;
-    if(/^gemini-3/.test(model)){ cfg.thinkingConfig = { thinkingLevel:'low' }; }
+    if(g3){ cfg.thinkingConfig = { thinkingLevel: (think==='low'||think==='medium'||think==='high')?think:'medium' }; }  // 3.x: temperature 등 샘플링 파라미터 미지정(Google 권장)
     else { cfg.temperature = 0.7; cfg.thinkingConfig = { thinkingBudget:0 }; }
     return cfg;
   }
@@ -669,7 +684,7 @@ var YC = (function(){
   return { LENGTH_NUM:LENGTH_NUM, analysisPrompt:analysisPrompt, reflectPrompt:reflectPrompt, sharePrompt:sharePrompt, refinePrompt:refinePrompt,
     materialsText:materialsText, analysisText:analysisText, styleText:styleText, directionText:directionText, outlinePrompt:outlinePrompt, outlineText:outlineText, OUTLINE_SCHEMA:OUTLINE_SCHEMA, SHARE_PURPOSE:SHARE_PURPOSE, REFLECT_FOCUS:REFLECT_FOCUS,
     WRITE_SCHEMA:WRITE_SCHEMA, REFINE_SCHEMA:REFINE_SCHEMA, ANALYSIS_SCHEMA:ANALYSIS_SCHEMA,
-    genConfig:genConfig, parseJSON:parseJSON, extractText:extractText, normalizeTags:normalizeTags, composeCopy:composeCopy,
+    genConfig:genConfig, isGen3:isGen3, parseJSON:parseJSON, extractText:extractText, normalizeTags:normalizeTags, composeCopy:composeCopy,
     parseNames:parseNames, redactNames:redactNames, leakedNames:leakedNames, checkQuality:checkQuality };
 })();
 </script>
@@ -680,7 +695,7 @@ var YC = (function(){
 'use strict';
 var MODEL_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
 var MAX_CANVAS=2400, DETECT_MAX=1024, AI_IMG_MAX=1024;
-var LS_KEY='yc_gemini_key', LS_MODEL='yc_gemini_model', LS_FORM='yc_lesson_form', LS_STYLE='yc_style';
+var LS_KEY='yc_gemini_key', LS_MODEL='yc_gemini_model', LS_THINK='yc_gemini_think', LS_FORM='yc_lesson_form', LS_STYLE='yc_style';
 var photos=[], currentId=null, modelReady=false, modelFailed=false, uid=0;
 var attachments=[], analysis=null, lastCaptions=null;
 var $=function(s){return document.querySelector(s);}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
@@ -712,18 +727,37 @@ function updateBar(){
 /* ===== 설정 ===== */
 var settings=$('#settings'), settingsBtn=$('#settingsBtn');
 function getKey(){ return sessionStorage.getItem(LS_KEY)||localStorage.getItem(LS_KEY)||''; }
-function getModel(){ return localStorage.getItem(LS_MODEL)||'gemini-2.5-flash'; }
+function getModel(){ return localStorage.getItem(LS_MODEL)||'gemini-3.8-flash'; }
+function getThink(){ return localStorage.getItem(LS_THINK)||'medium'; }
+function setModelUI(m){ var sel=$('#modelSel'), found=false; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===m){ found=true; break; } }
+  if(found){ sel.value=m; $('#modelCustom').style.display='none'; } else { sel.value='__custom'; $('#modelCustom').style.display='block'; $('#modelCustom').value=m; } }
+function readModelUI(){ var v=$('#modelSel').value; if(v==='__custom') v=$('#modelCustom').value.trim(); return v||'gemini-3.8-flash'; }
+$('#modelSel').addEventListener('change', function(){ $('#modelCustom').style.display=this.value==='__custom'?'block':'none'; });
+function refreshModelList(key){
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key)).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+    if(!j||!j.models) return 0;
+    var names=j.models.filter(function(m){ return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0; }).map(function(m){ return String(m.name||'').replace(/^models\//,''); })
+      .filter(function(n){ return /^gemini-\d/.test(n) && !/(image|tts|audio|live|embedding|transcribe|translate|omni|robotics|computer)/i.test(n); });
+    if(!names.length) return 0;
+    var ver=function(n){ var m=/^gemini-(\d+)(?:\.(\d+))?/.exec(n); return m?(+m[1])*100+(+(m[2]||0)):0; };
+    names.sort(function(a,b){ return ver(b)-ver(a)||a.localeCompare(b); });
+    var cur=readModelUI(), sel=$('#modelSel'); sel.innerHTML='';
+    names.forEach(function(n,i){ var o=document.createElement('option'); o.value=n; o.textContent=n+(i===0?' (최신)':''); sel.appendChild(o); });
+    var oc=document.createElement('option'); oc.value='__custom'; oc.textContent='직접 입력…'; sel.appendChild(oc);
+    setModelUI(cur); return names.length;
+  }).catch(function(){ return 0; });
+}
 function getStyles(){ try{ return JSON.parse(localStorage.getItem(LS_STYLE)||'[]'); }catch(e){ return []; } }
 function refreshKeyBtn(){ var has=!!getKey(); settingsBtn.className=has?'':'nokey'; settingsBtn.textContent=has?'⚙️ 설정':'⚙️ API 키 필요'; }
 settingsBtn.addEventListener('click', function(){
   settings.classList.toggle('on');
-  if(settings.classList.contains('on')){ $('#apiKey').value=getKey(); $('#modelSel').value=getModel(); var st=getStyles(); $('#style1').value=st[0]||''; $('#style2').value=st[1]||''; }
+  if(settings.classList.contains('on')){ $('#apiKey').value=getKey(); setModelUI(getModel()); $('#thinkSel').value=getThink(); var st=getStyles(); $('#style1').value=st[0]||''; $('#style2').value=st[1]||''; }
 });
 $('#saveKeyBtn').addEventListener('click', function(){
   var k=$('#apiKey').value.trim(); if(!k){ setKeyStatus('키를 입력해 주세요.',true); return; }
   localStorage.removeItem(LS_KEY); sessionStorage.removeItem(LS_KEY);
   if($('#keyPersist').value==='local') localStorage.setItem(LS_KEY,k); else sessionStorage.setItem(LS_KEY,k);
-  localStorage.setItem(LS_MODEL,$('#modelSel').value);
+  localStorage.setItem(LS_MODEL,readModelUI()); localStorage.setItem(LS_THINK,$('#thinkSel').value);
   setKeyStatus('저장했어요. "연결 테스트"로 확인해 보세요.',false); refreshKeyBtn();
 });
 $('#clearKeyBtn').addEventListener('click', function(){ localStorage.removeItem(LS_KEY); sessionStorage.removeItem(LS_KEY); $('#apiKey').value=''; setKeyStatus('키를 삭제했어요.',false); refreshKeyBtn(); });
@@ -732,7 +766,8 @@ $('#testKeyBtn').addEventListener('click', function(){
   setKeyStatus('확인 중…',false);
   fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(k))
     .then(function(r){ return r.ok?r.json():r.json().then(function(j){ throw new Error((j.error&&j.error.message)||('HTTP '+r.status)); }); })
-    .then(function(){ setKeyStatus('✅ 연결 성공! 글 생성을 사용할 수 있어요.',false); })
+    .then(function(){ return refreshModelList(k); })
+    .then(function(n){ setKeyStatus('✅ 연결 성공! '+(n?'사용 가능한 모델 '+n+'개로 목록을 갱신했어요. 모델을 고른 뒤 "저장"을 누르세요.':'글 생성을 사용할 수 있어요.'),false); })
     .catch(function(e){ setKeyStatus('❌ 연결 실패: '+e.message,true); });
 });
 function setKeyStatus(msg,isErr){ var s=$('#keyStatus'); s.textContent=msg; s.style.color=isErr?'var(--danger)':'var(--accent)'; }
@@ -1024,7 +1059,7 @@ function callGemini(parts, schema){
   var key=getKey(), model=getModel();
   if(!key) return Promise.reject(new Error('API 키가 없어요. 오른쪽 위 ⚙️에서 설정해 주세요.'));
   return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key),{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:YC.genConfig(model,schema)})})
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:YC.genConfig(model,schema,getThink())})})
   .then(function(r){ return r.json().then(function(j){
     if(!r.ok){ var m=(j.error&&j.error.message)||('HTTP '+r.status);
       if(r.status===429) m='요청이 너무 많아요(429). 잠시 후 다시 시도해 주세요.';
