@@ -1,0 +1,19 @@
+{
+  "name": "수업 기록 블로그 도우미 · 영쌤클래스",
+  "short_name": "수업기록",
+  "description": "수업 사진의 얼굴·이름을 가리고, 수업 자료를 분석해 복기용·공유용 블로그 글을 만들어 주는 교사용 도구",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F7F4",
+  "theme_color": "#146C54",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

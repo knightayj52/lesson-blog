@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>수업 기록 블로그 도우미 · 영쌤클래스</title>
+<meta name="description" content="수업 사진의 얼굴·이름을 가리고, 수업 자료를 분석해 복기용·공유용 블로그 글을 만들어 주는 교사용 도구">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#146C54">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="수업기록">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root{
@@ -12,7 +21,11 @@
     --danger:#B4453A; --danger-soft:#FBE7E4; --radius:14px;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding-bottom:110px}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .wrap{padding-top:env(safe-area-inset-top)}
+  #installBtn{display:none;flex:0 0 auto;font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-family:inherit;margin-top:6px;margin-right:6px}
+  #iosHint{display:none;background:var(--accent-soft);color:var(--accent);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:13.5px;line-height:1.6}
+  #iosHint button{float:right;border:none;background:none;color:var(--accent);font-weight:800;cursor:pointer;font-size:15px}
   .wrap{max-width:860px;margin:0 auto;padding:16px}
   header{padding:20px 0 4px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .brand{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.04em}
@@ -126,7 +139,7 @@
   .phl{font-size:12px;color:var(--sub);margin-bottom:3px}
   .chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:8px 0}
   .chk input{width:18px;height:18px;accent-color:var(--accent)}
-  #bottomBar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:12px 16px}
+  #bottomBar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
   #bottomBar .inner{max-width:860px;margin:0 auto;display:flex;gap:10px;align-items:center}
   #barStatus{font-size:13px;color:var(--sub);flex:1;min-width:0}
   footer{margin-top:26px;text-align:center;font-size:12px;color:var(--sub)}
@@ -141,7 +154,7 @@
       <h1>📝 수업 기록 블로그 도우미</h1>
       <div class="tagline">사진 가리기 → 수업 정보·글의 방향 → 분석 → 목차 승인 → 글</div>
     </div>
-    <button id="settingsBtn">⚙️ 설정</button>
+    <div style="display:flex;flex-wrap:wrap;justify-content:flex-end"><button id="installBtn">📲 앱 설치</button><button id="settingsBtn">⚙️ 설정</button></div>
   </header>
 
   <div id="settings" class="card">
@@ -198,6 +211,7 @@
     분석 시에는 <b>"확인 완료"한 가려진 사진만</b>, 그리고 <b>학생 이름을 치환한 텍스트만</b> 선생님의 API 키로 Gemini에 전달됩니다. 이 앱을 만든 사람을 포함해 그 누구의 서버도 거치지 않습니다.</div>
   </div>
 
+  <div id="iosHint"><button id="iosHintClose">✕</button>📲 <b>홈 화면에 앱으로 추가하기</b><br>사파리 아래쪽 공유 버튼 <b>⬆️</b> → <b>"홈 화면에 추가"</b>를 누르면 앱처럼 쓸 수 있어요.</div>
   <div id="sessionBar">💾 <b>이전 작업이 있어요</b> (<span id="sessionWhen"></span>) — 사진·분석·목차·글이 저장되어 있습니다.
     <div class="btnrow"><button class="btn primary sm" id="resumeBtn">이어서 하기</button><button class="btn sm" id="discardBtn">새로 시작 (지우기)</button></div>
   </div>
@@ -1286,6 +1300,21 @@ idbGet('current').then(function(d){ if(!d) return; var t=new Date(d.savedAt||0);
 $('#newLessonBtn').addEventListener('click', function(){ if(!confirm('사진·분석·목차·글을 모두 지우고 새 수업을 시작할까요?\n(수업 정보 입력 칸과 설정은 유지됩니다)')) return; clearSession(); showStep(1); });
 ['aSummary','aFacts','aMoments','aPhotos','reflectTitle','reflectBody','reflectTags','shareTitle','shareBody','shareTags','photoMemo'].forEach(function(id){ $('#'+id).addEventListener('input', persistSoon); });
 $('#aQuestions').addEventListener('input', persistSoon);
+
+/* ===== PWA: 설치 · 서비스 워커 ===== */
+(function(){
+  if('serviceWorker' in navigator && location.protocol!=='file:'){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+  var deferred=null, btn=$('#installBtn');
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred=e; btn.style.display='block'; });
+  btn.addEventListener('click', function(){ if(!deferred) return; deferred.prompt(); deferred.userChoice.then(function(){ deferred=null; btn.style.display='none'; }); });
+  window.addEventListener('appinstalled', function(){ btn.style.display='none'; });
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if(isIOS && !standalone && !localStorage.getItem('yc_ios_hint')){ $('#iosHint').style.display='block'; }
+  $('#iosHintClose').addEventListener('click', function(){ $('#iosHint').style.display='none'; localStorage.setItem('yc_ios_hint','1'); });
+})();
 
 showStep(1);
 })();
