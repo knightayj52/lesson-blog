@@ -113,6 +113,14 @@
   .qc .w{color:var(--warn)} .qc .ok{color:var(--accent);font-weight:700}
   .refine{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
   .refine .lbl{font-size:12.5px;font-weight:700;color:var(--sub);margin-right:2px}
+  .hrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+  .hrow .t{font-weight:800;font-size:15px}
+  .hrow .m{font-size:12.5px;color:var(--sub);margin-top:2px}
+  .hrow .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
+  .hrow .acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:180px}
+  .hrow .acts button{font-size:12px;padding:5px 8px}
+  #histPane{display:none}
+  .hrow.cur{border-color:var(--accent);background:var(--accent-soft)}
   .mic{font-family:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--sub);cursor:pointer;margin-left:8px;vertical-align:middle}
   .mic.on{background:var(--danger);border-color:var(--danger);color:#fff;animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.6}}
@@ -154,7 +162,7 @@
       <h1>📝 수업 기록 블로그 도우미</h1>
       <div class="tagline">사진 가리기 → 수업 정보·글의 방향 → 분석 → 목차 승인 → 글</div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;justify-content:flex-end"><button id="installBtn">📲 앱 설치</button><button id="settingsBtn">⚙️ 설정</button></div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px"><button id="installBtn">📲 앱 설치</button><button id="histBtn" style="font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-family:inherit;margin-top:6px">📚 지난 글</button><button id="settingsBtn">⚙️ 설정</button></div>
   </header>
 
   <div id="settings" class="card">
@@ -198,6 +206,15 @@
     </div>
     <div id="keyStatus"></div>
 
+    <h2 style="margin-top:22px">구글 시트 백업 <small>선택 · 로그인 한 번이면 끝</small></h2>
+    <div class="desc">로그인하면 본인 구글 드라이브에 <b>「수업기록 백업」 시트가 자동으로 만들어지고</b>, 완성한 글이 한 줄씩 쌓입니다. 이 앱은 <b>스스로 만든 이 파일 하나에만</b> 접근할 수 있고(drive.file 권한), 드라이브의 다른 파일은 볼 수 없습니다. <b>글과 수업 정보만</b> 저장하며 사진은 보내지 않습니다.</div>
+    <div class="btnrow" style="margin-top:0">
+      <button class="btn primary" id="gLoginBtn">🔑 구글로 로그인</button>
+      <button class="btn" id="gSheetOpenBtn" style="display:none">📄 내 백업 시트 열기</button>
+      <button class="btn ghost" id="gLogoutBtn" style="display:none">로그아웃</button>
+    </div>
+    <div id="sheetStatus" style="font-size:12.5px;margin-top:6px"></div>
+
     <h2 style="margin-top:22px">내 문체 학습 <small>선택 · 붙여넣을수록 "내 글"에 가까워져요</small></h2>
     <div class="desc">평소 쓰신 블로그 글을 1~2편 붙여넣으세요. 구조가 아니라 문장 호흡·어투·마무리 습관만 참고합니다. 이 브라우저에만 저장됩니다.</div>
     <div class="field"><label>내 글 예시 1</label><textarea id="style1" placeholder="예전에 쓴 수업 글 본문을 그대로 붙여넣기"></textarea></div>
@@ -216,6 +233,20 @@
     <div class="btnrow"><button class="btn primary sm" id="resumeBtn">이어서 하기</button><button class="btn sm" id="discardBtn">새로 시작 (지우기)</button></div>
   </div>
   <div id="saveState"></div>
+  <div id="histPane">
+    <div class="card">
+      <h2>📚 지난 수업 글 <small>글을 완성한 수업이 자동으로 쌓여요 · 사진은 가려진 상태로만 저장</small></h2>
+      <input type="text" id="histSearch" placeholder="🔍 검색 (과목, 단원, 제목, 날짜)" style="width:100%;font-family:inherit;font-size:14px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:10px">
+      <div id="histList"></div>
+      <div class="btnrow">
+        <button class="btn" id="exportBtn">⬇️ 전체 내보내기 (JSON)</button>
+        <button class="btn" id="importBtn">⬆️ 가져오기</button>
+        <input type="file" id="importInput" accept=".json,application/json" style="display:none">
+        <button class="btn ghost" id="histCloseBtn">닫기</button>
+      </div>
+      <div class="hint" style="margin-top:8px">💡 폰 → PC 이동: 폰에서 "전체 내보내기"로 파일을 만들어 PC로 옮긴 뒤 "가져오기". 같은 기록은 최신 것으로 합쳐집니다.</div>
+    </div>
+  </div>
   <div id="steps">
     <div class="step on" data-step="1">① 사진 가리기</div>
     <div class="step" data-step="2">② 수업 정보</div>
@@ -411,6 +442,7 @@
       </div>
 
       <div class="field" id="captionField" style="display:none;margin-top:10px"><label>사진 캡션 제안</label><div id="captionBox"></div></div>
+      <div class="btnrow" id="sheetRow" style="display:none;margin-top:4px"><button class="btn" id="sheetSendBtn">📊 시트로 보내기</button><span id="sheetSendStatus" style="font-size:12.5px;align-self:center;color:var(--sub)"></span></div>
       <div class="notice ok" style="display:block;margin-top:12px">
         <b>발행 전 확인</b> — ☐ 사진의 얼굴·이름이 모두 가려졌나요? &nbsp;☐ 학생 사진 게시에 대한 학교·학부모 동의 기준을 확인했나요? &nbsp;☐ 글 속 [확인 필요] 표시를 모두 처리했나요?
       </div>
@@ -428,6 +460,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 
 <!-- ===== 순수 로직 (DOM 비의존) ===== -->
 <script>
@@ -1200,7 +1233,7 @@ function fillResult(kind,obj,f){
   $('#'+kind+'Title').value=obj.title||''; $('#'+kind+'Body').value=obj.body||''; $('#'+kind+'Tags').value=YC.normalizeTags(obj.hashtags);
   if(obj.photoCaptions&&obj.photoCaptions.length&&!lastCaptions) lastCaptions=obj.photoCaptions;
   if(lastCaptions&&lastCaptions.length){ $('#captionField').style.display='block'; $('#captionBox').innerHTML=lastCaptions.map(function(c){ return '<b>사진 '+c.index+'</b> — '+escapeHtml(c.caption||''); }).join('<br>'); }
-  $('#resultCard').style.display='block'; runQC(kind); persistSoon();
+  $('#resultCard').style.display='block'; runQC(kind); persistSoon(); syncSheetUI();
 }
 function runQC(kind){
   var f=readForm(), w=YC.checkQuality($('#'+kind+'Body').value,{photoCount:confirmedPhotos().length,targetLen:YC.LENGTH_NUM[f.length],names:f.names});
@@ -1255,7 +1288,11 @@ $('#copyShare').addEventListener('click', function(){ copyText(YC.composeCopy($(
 })();
 
 /* ===== 세션 저장 (IndexedDB) ===== */
-function idb(){ return new Promise(function(res,rej){ var r=indexedDB.open('yc_lesson_blog',1); r.onupgradeneeded=function(){ r.result.createObjectStore('kv'); }; r.onsuccess=function(){res(r.result);}; r.onerror=function(){rej(r.error);}; }); }
+function idb(){ return new Promise(function(res,rej){ var r=indexedDB.open('yc_lesson_blog',2); r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if(!d.objectStoreNames.contains('hist')) d.createObjectStore('hist',{keyPath:'id'}); }; r.onsuccess=function(){res(r.result);}; r.onerror=function(){rej(r.error);}; }); }
+function histPut(rec){ return idb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('hist','readwrite'); tx.objectStore('hist').put(rec); tx.oncomplete=function(){res();}; tx.onerror=function(){rej(tx.error);}; }); }); }
+function histGet(id){ return idb().then(function(db){ return new Promise(function(res,rej){ var q=db.transaction('hist','readonly').objectStore('hist').get(id); q.onsuccess=function(){res(q.result);}; q.onerror=function(){rej(q.error);}; }); }); }
+function histDel(id){ return idb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('hist','readwrite'); tx.objectStore('hist').delete(id); tx.oncomplete=function(){res();}; tx.onerror=function(){rej(tx.error);}; }); }); }
+function histAll(){ return idb().then(function(db){ return new Promise(function(res,rej){ var q=db.transaction('hist','readonly').objectStore('hist').getAll(); q.onsuccess=function(){res(q.result||[]);}; q.onerror=function(){rej(q.error);}; }); }); }
 function idbSet(k,v){ return idb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=function(){res();}; tx.onerror=function(){rej(tx.error);}; }); }); }
 function idbGet(k){ return idb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('kv','readonly'); var q=tx.objectStore('kv').get(k); q.onsuccess=function(){res(q.result);}; q.onerror=function(){rej(q.error);}; }); }); }
 function idbDel(k){ return idb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('kv','readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete=function(){res();}; tx.onerror=function(){rej(tx.error);}; }); }); }
@@ -1269,7 +1306,23 @@ function persist(){
     results:{ reflect:{title:$('#reflectTitle').value, body:$('#reflectBody').value, tags:$('#reflectTags').value}, share:{title:$('#shareTitle').value, body:$('#shareBody').value, tags:$('#shareTags').value} } };
   var empty=!data.photos.length&&!attachments.length&&!analysis&&!outlineReady&&!data.results.reflect.body&&!data.results.share.body;
   if(empty){ idbDel('current').catch(function(){}); $('#saveState').textContent=''; return; }
+  var hasResult=!!(data.results.reflect.body||data.results.share.body);
+  if(hasResult&&!sessionId) sessionId='L'+Date.now();
+  data.sessionId=sessionId;
   idbSet('current',data).then(function(){ var d=new Date(); $('#saveState').textContent='💾 자동 저장됨 '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }).catch(function(){ $('#saveState').textContent='⚠️ 자동 저장 실패 (저장 공간 부족?)'; });
+  if(hasResult) buildHistoryRecord(data).then(histPut).catch(function(){});
+}
+var sessionId=null;
+function formSnapshot(){ var o={}; FORM_IDS.forEach(function(id){ o[id]=$('#'+id).value; }); o.fIB=$('#fIB').checked; o.selStd=selStd; return o; }
+function photoKey(p){ return p.strokes.length+'-'+p.faces.map(function(f){return f.on?1:0;}).join('')+'-'+$('#strength').value; }
+function blurredBlob(p){ var k=photoKey(p); if(p._blob&&p._blobKey===k) return Promise.resolve(p._blob); return canvasToBlob(p.canvas,0.85).then(function(b){ p._blob=b; p._blobKey=k; return b; }); }
+function buildHistoryRecord(data){
+  return Promise.all(photos.map(function(p){ return blurredBlob(p).then(function(b){ return {name:p.name, memo:p.memo||'', confirmed:p.confirmed, blob:b}; }); })).then(function(ph){
+    var f=formSnapshot();
+    return { id:sessionId, savedAt:Date.now(), form:f, photos:ph, attachmentsText:attachments.filter(function(a){return a.kind==='text';}),
+      analysis:data.analysis, outlines:data.outlines, usedAnalysis:data.usedAnalysis, captions:data.captions, results:data.results,
+      meta:{ date:f.fDate, grade:f.fGrade, subject:f.fSubject, unit:f.fUnit, hasReflect:!!data.results.reflect.body, hasShare:!!data.results.share.body, photoCount:ph.length, reflectTitle:data.results.reflect.title, shareTitle:data.results.share.title } };
+  });
 }
 function restoreSession(data){
   restoring=true;
@@ -1289,17 +1342,191 @@ function restoreSession(data){
     if(r.reflect&&r.reflect.body){ $('#reflectTitle').value=r.reflect.title||''; $('#reflectBody').value=r.reflect.body; $('#reflectTags').value=r.reflect.tags||''; $('#resultCard').style.display='block'; runQC('reflect'); }
     if(r.share&&r.share.body){ $('#shareTitle').value=r.share.title||''; $('#shareBody').value=r.share.body; $('#shareTags').value=r.share.tags||''; $('#resultCard').style.display='block'; runQC('share'); }
     if(lastCaptions&&lastCaptions.length){ $('#captionField').style.display='block'; $('#captionBox').innerHTML=lastCaptions.map(function(c){ return '<b>사진 '+c.index+'</b> — '+escapeHtml(c.caption||''); }).join('<br>'); }
-    restoring=false; showStep(data.step||1); $('#sessionBar').style.display='none'; setNotice('✅ 이전 작업을 불러왔어요.','ok');
+    sessionId=data.sessionId||null; restoring=false; showStep(data.step||1); $('#sessionBar').style.display='none'; setNotice('✅ 이전 작업을 불러왔어요.','ok');
   });
 }
-function clearSession(){ photos=[]; currentId=null; attachments=[]; analysis=null; outlines={reflect:[],share:[]}; outlineReady=false; usedAnalysis=false; lastCaptions=null;
+function clearSession(){ sessionId=null; photos=[]; currentId=null; attachments=[]; analysis=null; outlines={reflect:[],share:[]}; outlineReady=false; usedAnalysis=false; lastCaptions=null;
   editor.style.display='none'; listCard.style.display='none'; thumbRow.innerHTML=''; renderAttach(); $('#analysisCard').style.display='none'; $('#outlineCard').style.display='none'; $('#resultCard').style.display='none';
   ['reflectTitle','reflectBody','reflectTags','shareTitle','shareBody','shareTags'].forEach(function(id){ $('#'+id).value=''; }); idbDel('current').catch(function(){}); $('#saveState').textContent=''; $('#sessionBar').style.display='none'; updateBar(); }
 idbGet('current').then(function(d){ if(!d) return; var t=new Date(d.savedAt||0); $('#sessionWhen').textContent=t.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' · 사진 '+(d.photos||[]).length+'장'; $('#sessionBar').style.display='block';
   $('#resumeBtn').onclick=function(){ restoreSession(d); }; $('#discardBtn').onclick=function(){ if(confirm('저장된 이전 작업을 지우고 새로 시작할까요?')) clearSession(); }; }).catch(function(){});
-$('#newLessonBtn').addEventListener('click', function(){ if(!confirm('사진·분석·목차·글을 모두 지우고 새 수업을 시작할까요?\n(수업 정보 입력 칸과 설정은 유지됩니다)')) return; clearSession(); showStep(1); });
+$('#newLessonBtn').addEventListener('click', function(){ if(histOpen) showHistory(false); if(!confirm('사진·분석·목차·글을 모두 지우고 새 수업을 시작할까요?\n(수업 정보 입력 칸과 설정은 유지됩니다)')) return; clearSession(); showStep(1); });
 ['aSummary','aFacts','aMoments','aPhotos','reflectTitle','reflectBody','reflectTags','shareTitle','shareBody','shareTags','photoMemo'].forEach(function(id){ $('#'+id).addEventListener('input', persistSoon); });
 $('#aQuestions').addEventListener('input', persistSoon);
+
+/* ===== 이력 화면 ===== */
+var histOpen=false, histCache=[];
+function showHistory(on){
+  histOpen=on; $('#histPane').style.display=on?'block':'none';
+  $('#steps').style.display=on?'none':'flex'; $$('.pane').forEach(function(p){ p.style.display=on?'none':''; });
+  $('#bottomBar').style.display=on?'none':'block';
+  if(on) loadHistory();
+}
+$('#histBtn').addEventListener('click', function(){ showHistory(!histOpen); });
+$('#histCloseBtn').addEventListener('click', function(){ showHistory(false); });
+$('#histSearch').addEventListener('input', renderHistory);
+function loadHistory(){ histAll().then(function(list){ histCache=list.sort(function(a,b){ return (b.savedAt||0)-(a.savedAt||0); }); renderHistory(); }).catch(function(){ $('#histList').innerHTML='<div class="gaps">이력을 불러오지 못했어요.</div>'; }); }
+function fmtDate(ts){ var d=new Date(ts); return d.getFullYear()+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+('0'+d.getDate()).slice(-2); }
+function renderHistory(){
+  var q=$('#histSearch').value.trim().toLowerCase(); var box=$('#histList'); box.innerHTML='';
+  var rows=histCache.filter(function(r){ if(!q) return true; var m=r.meta||{}; return [m.date,m.grade,m.subject,m.unit,m.reflectTitle,m.shareTitle].join(' ').toLowerCase().indexOf(q)>=0; });
+  if(!rows.length){ box.innerHTML='<div class="gaps" style="padding:20px;text-align:center">'+(histCache.length?'검색 결과가 없어요':'아직 완성한 글이 없어요. ③단계에서 글을 쓰면 여기에 자동으로 쌓입니다.')+'</div>'; return; }
+  rows.forEach(function(r){
+    var m=r.meta||{}; var row=document.createElement('div'); row.className='hrow'+(r.id===sessionId?' cur':'');
+    var left=document.createElement('div');
+    var t=document.createElement('div'); t.className='t'; t.textContent=[m.subject,m.unit].filter(Boolean).join(' · ')||'(제목 없음)'; left.appendChild(t);
+    var mm=document.createElement('div'); mm.className='m';
+    mm.innerHTML=(m.hasReflect?'<span class="tag">복기</span>':'')+(m.hasShare?'<span class="tag">공유</span>':'')+escapeHtml((m.date||'')+(m.grade?' · '+m.grade:'')+' · 사진 '+(m.photoCount||0)+'장 · 저장 '+fmtDate(r.savedAt||0))+(r.id===sessionId?' · <b>지금 작업 중</b>':'');
+    left.appendChild(mm);
+    var acts=document.createElement('div'); acts.className='acts';
+    var mk=function(label,fn,cls){ var b=document.createElement('button'); b.className='btn sm '+(cls||''); b.textContent=label; b.addEventListener('click',fn); acts.appendChild(b); return b; };
+    mk('열기', function(){ if(r.id===sessionId){ showHistory(false); showStep(3); return; } if(!confirm('이 기록을 불러오면 지금 작업 중인 내용은 이력에 저장된 것으로 대체됩니다. 계속할까요?')) return; histGet(r.id).then(function(rec){ loadRecord(rec); }); },'primary');
+    if(m.hasReflect) mk('복기 복사', function(){ copyText(YC.composeCopy(r.results.reflect.title||'',r.results.reflect.body||'',r.results.reflect.tags||''), this); });
+    if(m.hasShare) mk('공유 복사', function(){ copyText(YC.composeCopy(r.results.share.title||'',r.results.share.body||'',r.results.share.tags||''), this); });
+    mk('내보내기', function(){ exportRecords([r],'수업기록_'+(m.date||fmtDate(r.savedAt))+'_'+(m.subject||'')+'.json'); });
+    if(gSignedIn()) mk('시트로', function(){ var b=this; b.textContent='전송 중…'; sendToSheet(r).then(function(){ b.textContent='✅ 전송됨'; }).catch(function(e){ b.textContent='❌ 실패'; alert(e.message); }); });
+    mk('삭제', function(){ if(!confirm('이 기록을 지울까요? 되돌릴 수 없어요.')) return; histDel(r.id).then(function(){ if(r.id===sessionId) sessionId=null; loadHistory(); }); },'ghost');
+    row.appendChild(left); row.appendChild(acts); box.appendChild(row);
+  });
+}
+function loadRecord(rec){
+  if(!rec) return; clearSession(); restoring=true;
+  var f=rec.form||{}; FORM_IDS.forEach(function(id){ if(f[id]!==undefined) $('#'+id).value=f[id]; }); $('#fIB').checked=!!f.fIB; syncIB(); selStd=Array.isArray(f.selStd)?f.selStd:[]; renderChips(); saveForm();
+  attachments=(rec.attachmentsText||[]).slice(); renderAttach();
+  var data={ sessionId:rec.id, step:3, photos:[], attachments:attachments, analysis:rec.analysis, usedAnalysis:rec.usedAnalysis, outlines:rec.outlines, outlineReady:!!(rec.outlines&&((rec.outlines.reflect||[]).length||(rec.outlines.share||[]).length)), captions:rec.captions, results:rec.results };
+  var jobs=(rec.photos||[]).map(function(s){ return loadBitmap(s.blob).then(function(bitmap){
+    var c=document.createElement('canvas'); c.width=bitmap.width; c.height=bitmap.height; c.getContext('2d').drawImage(bitmap,0,0);
+    var p={id:++uid,name:s.name,bitmap:bitmap,canvas:c,file:s.blob,faces:[],strokes:[],confirmed:!!s.confirmed,detected:true,memo:s.memo||'',thumbUrl:makeThumb(c)}; photos.push(p); }).catch(function(){}); });
+  Promise.all(jobs).then(function(){ restoring=false; data.photos=[]; restoreSession(Object.assign(data,{photos:[]})); photos.forEach(function(p){ renderPhoto(p); }); if(photos.length){ renderThumbs(); selectPhoto(photos[0].id); } sessionId=rec.id; showHistory(false); showStep(3); persistSoon(); });
+}
+
+/* ===== 내보내기 / 가져오기 ===== */
+function blobToDataURL(b){ return new Promise(function(res){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.readAsDataURL(b); }); }
+function dataURLToBlob(u){ var a=u.split(','), m=/data:([^;]+)/.exec(a[0]), bin=atob(a[1]), arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); return new Blob([arr],{type:m?m[1]:'image/jpeg'}); }
+function serializeRecord(r){ return Promise.all((r.photos||[]).map(function(p){ return blobToDataURL(p.blob).then(function(u){ return {name:p.name,memo:p.memo,confirmed:p.confirmed,data:u}; }); })).then(function(ph){ var o=Object.assign({},r); o.photos=ph; return o; }); }
+function exportRecords(list, filename){
+  Promise.all(list.map(serializeRecord)).then(function(recs){
+    var pack={ app:'yc-lesson-blog', version:1, exportedAt:Date.now(), records:recs, styles:getStyles() };
+    var blob=new Blob([JSON.stringify(pack)],{type:'application/json'}); triggerDownload(blob, filename);
+  });
+}
+$('#exportBtn').addEventListener('click', function(){ histAll().then(function(list){ if(!list.length){ alert('내보낼 기록이 없어요.'); return; } var d=new Date(); exportRecords(list,'수업기록_전체백업_'+d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'.json'); }); });
+$('#importBtn').addEventListener('click', function(){ $('#importInput').click(); });
+$('#importInput').addEventListener('change', function(e){
+  var file=e.target.files[0]; if(!file) return; var r=new FileReader();
+  r.onload=function(){ try{ var pack=JSON.parse(r.result); if(pack.app!=='yc-lesson-blog'||!Array.isArray(pack.records)) throw new Error('이 앱의 백업 파일이 아니에요.');
+      var recs=pack.records.map(function(o){ var c=Object.assign({},o); c.photos=(o.photos||[]).map(function(p){ return {name:p.name,memo:p.memo,confirmed:p.confirmed,blob:dataURLToBlob(p.data)}; }); return c; });
+      histAll().then(function(existing){ var have={}; existing.forEach(function(x){ have[x.id]=x.savedAt||0; }); var added=0, updated=0, skipped=0;
+        return Promise.all(recs.map(function(c){ if(have[c.id]===undefined){ added++; return histPut(c); } if((c.savedAt||0)>have[c.id]){ updated++; return histPut(c); } skipped++; return Promise.resolve(); })).then(function(){
+          if(pack.styles&&pack.styles.length&&!getStyles().filter(Boolean).length) localStorage.setItem(LS_STYLE,JSON.stringify(pack.styles));
+          alert('가져오기 완료: 새 기록 '+added+'개, 갱신 '+updated+'개, 이미 있음 '+skipped+'개'); loadHistory(); }); });
+    }catch(err){ alert('가져오기 실패: '+err.message); } };
+  r.readAsText(file); e.target.value='';
+});
+
+/* ===== 구글 시트 백업 (OAuth · drive.file) ===== */
+var G_CLIENT_ID='27419597418-5nokb1fg05jq4kjgf4u27mg5o0vodgu9.apps.googleusercontent.com';
+var G_SCOPE='https://www.googleapis.com/auth/drive.file';
+var LS_SHEET_ID='yc_sheet_id', LS_G_EMAIL='yc_g_email';
+var gToken=null, gTokenExp=0, gClient=null;
+var SHEET_TITLE='수업기록 백업 · 영쌤클래스';
+var SHEET_HEADERS=['저장시각','수업날짜','학년','과목','단원','성취기준','핵심 메시지','복기 제목','복기 본문','복기 태그','공유 제목','공유 본문','공유 태그','사진 수','기록ID'];
+
+function setSheetStatus(m,err){ var s=$('#sheetStatus'); s.innerHTML=m; s.style.color=err?'var(--danger)':'var(--accent)'; }
+function gSignedIn(){ return !!localStorage.getItem(LS_SHEET_ID); }
+function syncSheetUI(){
+  var on=gSignedIn(); $('#sheetRow').style.display=on?'flex':'none';
+  var lo=$('#gLoginBtn'), op=$('#gSheetOpenBtn'), out=$('#gLogoutBtn');
+  if(!lo) return;
+  lo.style.display=on?'none':'block'; op.style.display=on?'block':'none'; out.style.display=on?'block':'none';
+  if(on && $('#sheetStatus').textContent.indexOf('로그인')<0) setSheetStatus('✅ 연결됨'+(localStorage.getItem(LS_G_EMAIL)?' · '+localStorage.getItem(LS_G_EMAIL):''),false);
+}
+function gInit(){
+  if(gClient) return true;
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)) return false;
+  gClient=google.accounts.oauth2.initTokenClient({ client_id:G_CLIENT_ID, scope:G_SCOPE, callback:function(){}, error_callback:function(){} });
+  return true;
+}
+function gAuth(interactive){
+  if(gToken && Date.now()<gTokenExp-60000) return Promise.resolve(gToken);
+  if(!gInit()) return Promise.reject(new Error('구글 로그인 모듈을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'));
+  return new Promise(function(res,rej){
+    gClient.callback=function(r){ if(r&&r.access_token){ gToken=r.access_token; gTokenExp=Date.now()+(r.expires_in||3600)*1000; res(gToken); } else rej(new Error('로그인이 완료되지 않았어요.')); };
+    gClient.error_callback=function(e){ rej(new Error((e&&e.type==='popup_closed')?'로그인 창이 닫혔어요.':'로그인에 실패했어요. 팝업 차단을 해제해 주세요.')); };
+    try{ gClient.requestAccessToken({ prompt: interactive?'consent':'' }); }catch(e){ rej(e); }
+  });
+}
+function gFetch(url,opt){
+  return gAuth(false).then(function(tok){
+    opt=opt||{}; opt.headers=Object.assign({Authorization:'Bearer '+tok,'Content-Type':'application/json'},opt.headers||{});
+    return fetch(url,opt);
+  }).then(function(r){
+    if(r.status===401||r.status===403){ gToken=null; return gAuth(true).then(function(tok){ opt.headers.Authorization='Bearer '+tok; return fetch(url,opt); }); }
+    return r;
+  }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j.error&&(j.error.message||j.error))||('HTTP '+r.status)); return j; }); });
+}
+function ensureSheet(){
+  var id=localStorage.getItem(LS_SHEET_ID);
+  if(id) return gFetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'?fields=spreadsheetId').then(function(){ return id; })
+    .catch(function(){ localStorage.removeItem(LS_SHEET_ID); return createSheet(); });
+  return createSheet();
+}
+function createSheet(){
+  return gFetch('https://sheets.googleapis.com/v4/spreadsheets',{method:'POST',body:JSON.stringify({
+    properties:{title:SHEET_TITLE}, sheets:[{properties:{title:'수업기록',gridProperties:{frozenRowCount:1}}}] })})
+  .then(function(ss){
+    var id=ss.spreadsheetId;
+    return gFetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/수업기록!A1?valueInputOption=RAW',
+      {method:'PUT',body:JSON.stringify({values:[SHEET_HEADERS]})}).then(function(){
+      return gFetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+':batchUpdate',{method:'POST',body:JSON.stringify({requests:[
+        {repeatCell:{range:{sheetId:ss.sheets[0].properties.sheetId,startRowIndex:0,endRowIndex:1},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.886,green:0.945,blue:0.921}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
+        {updateDimensionProperties:{range:{sheetId:ss.sheets[0].properties.sheetId,dimension:'COLUMNS',startIndex:8,endIndex:9},properties:{pixelSize:400},fields:'pixelSize'}},
+        {updateDimensionProperties:{range:{sheetId:ss.sheets[0].properties.sheetId,dimension:'COLUMNS',startIndex:11,endIndex:12},properties:{pixelSize:400},fields:'pixelSize'}}
+      ]})}).catch(function(){});
+    }).then(function(){ localStorage.setItem(LS_SHEET_ID,id); return id; });
+  });
+}
+function recordRow(rec){
+  var m=rec.meta||{}, f=rec.form||{}, r=rec.results||{reflect:{},share:{}};
+  return [new Date(rec.savedAt||Date.now()).toLocaleString('ko-KR'), f.fDate||m.date||'', f.fGrade||'', f.fSubject||'', f.fUnit||'', f.fStandards||'', f.fFocus||'',
+    r.reflect.title||'', r.reflect.body||'', r.reflect.tags||'', r.share.title||'', r.share.body||'', r.share.tags||'', (rec.photos||[]).length, rec.id];
+}
+function sendToSheet(rec){
+  return ensureSheet().then(function(id){
+    return gFetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/수업기록!O2:O10000').then(function(v){
+      var rows=(v.values||[]), idx=-1;
+      for(var i=0;i<rows.length;i++){ if(String(rows[i][0])===String(rec.id)){ idx=i+2; break; } }
+      var body=JSON.stringify({values:[recordRow(rec)]});
+      if(idx>0) return gFetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/수업기록!A'+idx+'?valueInputOption=RAW',{method:'PUT',body:body}).then(function(){ return {updated:true}; });
+      return gFetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/수업기록!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:body}).then(function(){ return {updated:false}; });
+    });
+  });
+}
+$('#gLoginBtn').addEventListener('click', function(){
+  setSheetStatus('로그인 중…',false);
+  gAuth(true).then(function(){ return gFetch('https://www.googleapis.com/oauth2/v3/userinfo').catch(function(){ return null; }); })
+    .then(function(u){ if(u&&u.email) localStorage.setItem(LS_G_EMAIL,u.email); setSheetStatus('시트를 준비하는 중…',false); return ensureSheet(); })
+    .then(function(){ setSheetStatus('✅ 연결 완료! 이제 글을 완성하면 "시트로 보내기"로 저장할 수 있어요.',false); syncSheetUI(); })
+    .catch(function(e){ setSheetStatus('❌ '+e.message,true); });
+});
+$('#gLogoutBtn').addEventListener('click', function(){
+  if(!confirm('로그아웃할까요? 드라이브의 백업 시트는 그대로 남아 있고, 다시 로그인하면 같은 시트에 이어서 저장됩니다.')) return;
+  if(gToken&&window.google&&google.accounts&&google.accounts.oauth2) try{ google.accounts.oauth2.revoke(gToken); }catch(e){}
+  gToken=null; gTokenExp=0; localStorage.removeItem(LS_SHEET_ID); localStorage.removeItem(LS_G_EMAIL);
+  setSheetStatus('로그아웃했어요.',false); syncSheetUI();
+});
+$('#gSheetOpenBtn').addEventListener('click', function(){
+  var id=localStorage.getItem(LS_SHEET_ID); if(!id) return;
+  window.open('https://docs.google.com/spreadsheets/d/'+id+'/edit','_blank');
+});
+$('#sheetSendBtn').addEventListener('click', function(){
+  var st=$('#sheetSendStatus'); if(!sessionId){ st.textContent='먼저 글을 완성해 주세요.'; return; }
+  st.textContent='전송 중…'; persist();
+  setTimeout(function(){ histGet(sessionId).then(function(rec){ if(!rec) throw new Error('기록을 찾지 못했어요'); return sendToSheet(rec); })
+    .then(function(r){ st.textContent=r.updated?'✅ 시트 갱신됨':'✅ 시트에 저장됨'; })
+    .catch(function(e){ st.textContent='❌ '+e.message; }); }, 1200);
+});
+syncSheetUI();
 
 /* ===== PWA: 설치 · 서비스 워커 ===== */
 (function(){

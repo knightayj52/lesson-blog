@@ -1,6 +1,6 @@
 /* 수업 기록 블로그 도우미 · 영쌤클래스 — 서비스 워커
    © 2026 영쌤클래스 · 교육용으로 제작 · 무단 복제·재배포 금지 */
-var VERSION = 'v1';
+var VERSION = 'v3';
 var SHELL = 'shell-' + VERSION;   // 앱 자체 파일
 var ASSET = 'asset-' + VERSION;   // 외부 라이브러리·모델·교육과정 데이터
 
@@ -24,7 +24,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;                          // API 호출(POST)은 건드리지 않음
   var url = new URL(req.url);
-  if (/generativelanguage\.googleapis\.com/.test(url.hostname)) return;   // Gemini 호출은 항상 네트워크
+  if (/generativelanguage\.googleapis\.com|googleapis\.com|accounts\.google\.com|docs\.google\.com/.test(url.hostname)) return;   // Gemini·구글 로그인·시트 호출은 항상 네트워크
 
   // 앱 화면: 네트워크 우선 → 실패 시 캐시 (새 버전이 바로 반영되도록)
   if (req.mode === 'navigate') {
