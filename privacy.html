@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>개인정보처리방침 · 수업 기록 블로그 도우미</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{ --bg:#F5F7F4; --surface:#fff; --ink:#20302A; --sub:#5C6B63; --line:#DCE3DD; --accent:#146C54; --accent-soft:#E2F1EB; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 18px 60px}
+  header{padding:22px 0 6px}
+  .brand{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.04em}
+  h1{font-size:25px;font-weight:800;margin-top:4px}
+  .updated{font-size:13px;color:var(--sub);margin-top:6px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+  h2{font-size:17px;font-weight:800;margin:22px 0 8px}
+  h2:first-child{margin-top:0}
+  p{margin-bottom:10px;font-size:15px}
+  ul{margin:0 0 10px 18px;font-size:15px}
+  li{margin-bottom:6px}
+  .key{background:var(--accent-soft);border-radius:12px;padding:14px 16px;font-size:15px;margin-bottom:6px}
+  b{font-weight:700}
+  code{background:#EDF1EE;padding:1px 6px;border-radius:6px;font-size:13.5px}
+  a{color:var(--accent)}
+  footer{margin-top:26px;text-align:center;font-size:12.5px;color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin-bottom:10px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#EDF1EE;font-weight:700;width:34%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">영쌤클래스</div>
+    <h1>개인정보처리방침</h1>
+    <div class="updated">수업 기록 블로그 도우미 · 최종 수정일 2026년 9월 15일</div>
+  </header>
+
+  <div class="card">
+    <div class="key">
+      <b>이 앱에는 서버가 없습니다.</b> 모든 처리는 사용자의 웹브라우저 안에서 이루어지며, 개발자는 사용자의 사진·수업 자료·작성한 글·API 키를 수집하거나 열람하지 않고, 어떤 서버에도 보관하지 않습니다.
+    </div>
+
+    <h2>1. 이 앱이 하는 일</h2>
+    <p>「수업 기록 블로그 도우미」(이하 "이 앱")는 교사가 수업 사진 속 얼굴·이름을 가리고, 수업 자료를 바탕으로 수업 성찰용·공유용 글의 초안을 만드는 것을 돕는 무료 웹 도구입니다. 별도의 회원가입이 없으며, 개발자가 운영하는 서버나 데이터베이스가 존재하지 않습니다.</p>
+
+    <h2>2. 사진 처리 방식</h2>
+    <ul>
+      <li>업로드한 사진의 얼굴 인식과 모자이크 처리는 <b>사용자의 기기(브라우저) 안에서만</b> 수행됩니다.</li>
+      <li>원본 사진은 어떤 서버로도 전송되지 않습니다.</li>
+      <li>사용자가 "확인 완료"로 표시한 <b>가려진 사진에 한해서만</b>, 글 생성을 위해 사용자 본인의 API 키로 Google Gemini API에 전송됩니다.</li>
+      <li>사진 저장 시 촬영 위치 등 메타데이터(EXIF)는 제거됩니다.</li>
+    </ul>
+
+    <h2>3. 저장되는 정보와 위치</h2>
+    <table>
+      <tr><th>저장 위치</th><th>내용</th></tr>
+      <tr><td>브라우저 로컬 저장소(localStorage)</td><td>사용자가 입력한 Gemini API 키, 화면 설정, 수업 정보 입력값, 문체 예시</td></tr>
+      <tr><td>브라우저 내부 DB(IndexedDB)</td><td>작업 중인 사진과 편집 내역, 분석 노트, 목차, 완성한 글의 이력</td></tr>
+      <tr><td>사용자 본인의 구글 드라이브<br>(선택 기능을 켠 경우에만)</td><td>이 앱이 생성한 「수업기록 백업」 스프레드시트에 저장되는 글과 수업 정보(사진은 저장되지 않음)</td></tr>
+    </table>
+    <p>위 정보는 모두 <b>사용자의 기기 또는 사용자 본인의 구글 계정</b>에만 저장됩니다. 개발자는 이에 접근할 수 없습니다. 브라우저 설정에서 사이트 데이터를 삭제하거나 앱 안의 삭제 기능을 사용하면 기기에 저장된 정보는 즉시 삭제됩니다.</p>
+
+    <h2>4. 구글 계정 권한 사용 (선택 기능)</h2>
+    <p>글을 구글 시트에 백업하는 기능을 사용할 때에만 구글 로그인을 요청하며, 요청하는 권한은 다음 하나뿐입니다.</p>
+    <ul>
+      <li><code>https://www.googleapis.com/auth/drive.file</code> — <b>이 앱이 직접 생성한 파일에만</b> 접근할 수 있는 권한입니다. 사용자의 드라이브에 이미 있는 다른 문서·사진·폴더는 조회하거나 수정할 수 없습니다.</li>
+    </ul>
+    <p>이 권한은 「수업기록 백업」 스프레드시트를 만들고 그 안에 사용자가 작성한 글을 기록하는 용도로만 사용됩니다. 접근 토큰은 브라우저 메모리에만 잠시 보관되며 서버로 전송되지 않습니다. 앱 안의 "로그아웃" 버튼으로 연결을 해제할 수 있고, <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">구글 계정 권한 관리 페이지</a>에서도 언제든 접근 권한을 철회할 수 있습니다.</p>
+    <p>이 앱은 구글 사용자 데이터를 광고 목적으로 사용하거나, 제3자에게 판매·양도하지 않으며, 인공지능 모델 학습에 사용하지 않습니다. 이 앱의 구글 사용자 데이터 이용은 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API 서비스 사용자 데이터 정책</a>의 제한적 사용 요건을 준수합니다.</p>
+
+    <h2>5. 외부 서비스</h2>
+    <ul>
+      <li><b>Google Gemini API</b> — 글 생성을 위해 사용자 본인이 발급받아 입력한 API 키로 직접 호출됩니다. 전송되는 내용은 사용자가 입력한 수업 정보와 확인을 마친 가려진 사진입니다. 해당 데이터의 처리는 구글의 정책을 따릅니다.</li>
+      <li><b>GitHub Pages</b> — 이 앱의 파일이 제공되는 호스팅 서비스입니다.</li>
+      <li><b>CDN(jsDelivr, Cloudflare)</b> — 얼굴 인식 모델과 글꼴 등 공개 라이브러리를 내려받는 데 사용됩니다.</li>
+    </ul>
+    <p>이 앱은 분석 도구(애널리틱스), 광고, 추적 쿠키를 사용하지 않습니다.</p>
+
+    <h2>6. 아동 및 학생 정보에 관한 안내</h2>
+    <p>이 앱은 교사가 사용하는 도구이며, 학생 개인정보 보호를 위해 사진 속 얼굴과 이름을 가리는 기능과 학생 이름 자동 치환 기능을 제공합니다. 다만 최종적인 확인과 공개 여부 판단은 사용자(교사)의 책임입니다. 학생 사진과 활동 결과물을 외부에 게시하기 전에는 소속 학교의 방침과 보호자 동의 기준을 반드시 확인하시기 바랍니다.</p>
+
+    <h2>7. 문의</h2>
+    <p>이 방침에 대한 문의는 <a href="mailto:knightayj52@gmail.com">knightayj52@gmail.com</a> 으로 연락해 주시기 바랍니다.</p>
+
+    <h2>8. 변경 고지</h2>
+    <p>이 방침이 변경되면 이 페이지에 수정일과 함께 게시합니다.</p>
+  </div>
+
+  <footer>© 2026 영쌤클래스 · 교육용으로 제작 · 무단 복제·재배포 금지</footer>
+</div>
+</body>
+</html>
