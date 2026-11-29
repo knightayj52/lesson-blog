@@ -166,12 +166,19 @@
   </header>
 
   <div id="settings" class="card">
-    <h2>Gemini API 키</h2>
-    <div class="desc">선생님 본인의 키가 필요합니다. 키는 이 브라우저에만 저장되고, 글 생성 시 Google에 직접 호출됩니다.</div>
+    <h2 id="keyTitle">Gemini API 키</h2>
+    <div class="desc" id="keyDesc">선생님 본인의 키가 필요합니다. 키는 이 브라우저에만 저장되고, 글 생성 시 Google에 직접 호출됩니다.</div>
+    <div class="field">
+      <label>사용할 AI <span style="font-weight:400;color:var(--sub)">(키와 모델은 AI마다 따로 보관되고, "저장"을 누르면 여기서 고른 AI로 바뀌어요)</span></label>
+      <select id="providerSel">
+        <option value="gemini">Google Gemini · 무료 키로 시작 가능</option>
+        <option value="claude">Anthropic Claude · 유료 키(크레딧) 필요</option>
+      </select>
+    </div>
     <div class="field">
       <label>API 키</label>
       <input type="password" id="apiKey" placeholder="AIza… 로 시작하는 키" autocomplete="off">
-      <div class="hint">발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → "API 키 만들기" (무료)</div>
+      <div class="hint" id="keyHint">발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → "API 키 만들기" (무료)</div>
     </div>
     <div class="row2">
       <div class="field"><label>모델 <span style="font-weight:400;color:var(--sub)">("연결 테스트"를 누르면 사용 가능한 최신 목록으로 갱신돼요)</span></label>
@@ -187,7 +194,7 @@
           <option value="__custom">직접 입력…</option>
         </select>
         <input type="text" id="modelCustom" placeholder="예: gemini-4.0-flash" style="display:none;margin-top:6px"></div>
-      <div class="field"><label>생각 깊이 <span style="font-weight:400;color:var(--sub)">(3.x 모델)</span></label>
+      <div class="field" id="thinkField"><label>생각 깊이 <span style="font-weight:400;color:var(--sub)">(3.x 모델)</span></label>
         <select id="thinkSel">
           <option value="low">빠름 (low) — 분석·글쓰기에 충분</option>
           <option value="medium" selected>균형 (medium) — Google 권장 기본</option>
@@ -225,7 +232,7 @@
   <div class="privacy">
     <div class="lock">🔒</div>
     <div><b>원본 사진은 이 브라우저 밖으로 나가지 않습니다.</b><br>
-    분석 시에는 <b>"확인 완료"한 가려진 사진만</b>, 그리고 <b>학생 이름을 치환한 텍스트만</b> 선생님의 API 키로 Gemini에 전달됩니다. 이 앱을 만든 사람을 포함해 그 누구의 서버도 거치지 않습니다.</div>
+    분석 시에는 <b>"확인 완료"한 가려진 사진만</b>, 그리고 <b>학생 이름을 치환한 텍스트만</b> 선생님의 API 키로 설정에서 고른 AI(Gemini 또는 Claude)에 전달됩니다. 이 앱을 만든 사람을 포함해 그 누구의 서버도 거치지 않습니다.</div>
   </div>
 
   <div id="iosHint"><button id="iosHintClose">✕</button>📲 <b>홈 화면에 앱으로 추가하기</b><br>사파리 아래쪽 공유 버튼 <b>⬆️</b> → <b>"홈 화면에 추가"</b>를 누르면 앱처럼 쓸 수 있어요.</div>
@@ -742,7 +749,7 @@ var YC = (function(){
 'use strict';
 var MODEL_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
 var MAX_CANVAS=2400, DETECT_MAX=1024, AI_IMG_MAX=1024;
-var LS_KEY='yc_gemini_key', LS_MODEL='yc_gemini_model', LS_THINK='yc_gemini_think', LS_FORM='yc_lesson_form', LS_STYLE='yc_style';
+var LS_KEY='yc_gemini_key', LS_MODEL='yc_gemini_model', LS_PROVIDER='yc_ai_provider', LS_CLAUDE_KEY='yc_claude_key', LS_CLAUDE_MODEL='yc_claude_model', LS_THINK='yc_gemini_think', LS_FORM='yc_lesson_form', LS_STYLE='yc_style';
 var photos=[], currentId=null, modelReady=false, modelFailed=false, uid=0;
 var attachments=[], analysis=null, lastCaptions=null;
 var $=function(s){return document.querySelector(s);}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
@@ -773,12 +780,59 @@ function updateBar(){
 
 /* ===== 설정 ===== */
 var settings=$('#settings'), settingsBtn=$('#settingsBtn');
-function getKey(){ return sessionStorage.getItem(LS_KEY)||localStorage.getItem(LS_KEY)||''; }
-function getModel(){ return localStorage.getItem(LS_MODEL)||'gemini-3.8-flash'; }
+/* 영쌤클래스 Claude 모델 표준 (2026-11-29) — 다른 앱에도 이 구획을 그대로 복사
+   · 브라우저에서 직접 호출하므로 anthropic-dangerous-direct-browser-access 헤더가 필요하다.
+   · 최신 Claude 모델은 temperature·top_p를 보내면 400으로 거절하므로 보내지 않는다.
+   · 생각(thinking)이 기본으로 켜져 있어 답이 여러 조각으로 온다 — type이 'text'인 조각만 이어 붙이고, max_tokens는 생각 분량까지 넉넉히 준다.
+   · 새 모델이 나오면 list만 갱신한다(첫 줄이 기본). */
+var CLAUDE={ list:[['claude-sonnet-5-5','claude-sonnet-5-5 (권장 · 품질과 비용의 균형)'],['claude-haiku-5-5','claude-haiku-5-5 (가장 저렴·빠름)'],['claude-opus-5-5','claude-opus-5-5 (최고 품질 · 비용 2배)']],
+  url:'https://api.anthropic.com/v1/messages', version:'2023-06-01' };
+function claudeHeaders(key){ return {'Content-Type':'application/json','x-api-key':key,'anthropic-version':CLAUDE.version,'anthropic-dangerous-direct-browser-access':'true'}; }
+// Gemini 요청의 parts([{text}, {inline_data:{mime_type,data}}])를 Claude의 content로 바꿈 — PDF는 document, 사진은 image
+function toClaudeContent(parts){
+  return (parts||[]).map(function(x){ var d=x.inline_data||x.inlineData; if(!d) return {type:'text',text:x.text||''};
+    var mime=d.mime_type||d.mimeType||''; return {type:mime==='application/pdf'?'document':'image',source:{type:'base64',media_type:mime,data:d.data}}; })
+    .filter(function(b){ return b.type!=='text'||b.text; });
+}
+function claudeErrorKo(status,raw){
+  if(/credit balance|billing/i.test(raw||'')) return 'Claude API 크레딧이 부족해요. Claude Console(platform.claude.com)의 결제 화면에서 잔액을 확인하거나, ⚙️에서 Gemini로 바꿔 주세요.';
+  if(status===401||status===403) return 'Claude API 키가 올바르지 않아요. ⚙️에서 다시 확인해 주세요.';
+  if(status===404) return '선택한 Claude 모델을 찾을 수 없어요. ⚙️에서 다른 모델을 골라 주세요.';
+  if(status===429) return '요청이 너무 많아요(429). 잠시 후 다시 시도해 주세요.';
+  if(status===413) return '보낸 자료가 너무 커요. 사진이나 PDF 수를 줄여 주세요.';
+  if(status===529||status>=500) return 'Claude 서버가 잠시 혼잡해요('+status+'). 잠시 후 다시 시도해 주세요.';
+  return raw||('HTTP '+status);
+}
+// 사용할 AI — 고르지 않았으면 Gemini. 키와 모델은 AI마다 따로 저장해 두고 바꿔 쓸 수 있다.
+function getProvider(){ return localStorage.getItem(LS_PROVIDER)==='claude'?'claude':'gemini'; }
+function keyName(p){ return p==='claude'?LS_CLAUDE_KEY:LS_KEY; }
+function keyOf(p){ return sessionStorage.getItem(keyName(p))||localStorage.getItem(keyName(p))||''; }
+function modelOf(p){ return p==='claude'?(localStorage.getItem(LS_CLAUDE_MODEL)||CLAUDE.list[0][0]):(localStorage.getItem(LS_MODEL)||'gemini-3.8-flash'); }
+function getKey(){ return keyOf(getProvider()); }
+function getModel(){ return modelOf(getProvider()); }
+// 설정 창에서 지금 보고 있는 AI — "저장"을 누르기 전에는 실제 설정을 바꾸지 않는다.
+function uiProvider(){ return $('#providerSel').value==='claude'?'claude':'gemini'; }
+var geminiModelOptions='';   // Gemini 모델 목록(연결 테스트로 갱신된 것 포함)을 기억해 두었다가 다시 돌려놓는다
+function paintProvider(p){
+  var sel=$('#modelSel'), c=p==='claude';
+  if(!geminiModelOptions) geminiModelOptions=sel.innerHTML;
+  $('#providerSel').value=p;
+  if(c){ sel.innerHTML=''; CLAUDE.list.forEach(function(m){ var o=document.createElement('option'); o.value=m[0]; o.textContent=m[1]; sel.appendChild(o); });
+    var oc=document.createElement('option'); oc.value='__custom'; oc.textContent='직접 입력…'; sel.appendChild(oc); }
+  else sel.innerHTML=geminiModelOptions;
+  $('#keyTitle').textContent=c?'Claude API 키':'Gemini API 키';
+  $('#keyDesc').textContent='선생님 본인의 키가 필요합니다. 키는 이 브라우저에만 저장되고, 글 생성 시 '+(c?'Anthropic':'Google')+'에 직접 호출됩니다.';
+  $('#apiKey').placeholder=c?'sk-ant-… 로 시작하는 키':'AIza… 로 시작하는 키'; $('#apiKey').value=keyOf(p);
+  $('#keyHint').innerHTML=c?'발급: <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> → API Keys (무료 키는 없고, 쓴 만큼 크레딧이 빠져나가요)'
+    :'발급: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → "API 키 만들기" (무료)';
+  $('#modelCustom').placeholder=c?'예: claude-sonnet-5-5':'예: gemini-4.0-flash';
+  $('#thinkField').style.display=c?'none':'';      // 생각 깊이는 Gemini 설정 — Claude는 모델이 스스로 조절한다
+  setModelUI(modelOf(p)); setKeyStatus('',false);
+}
 function getThink(){ return localStorage.getItem(LS_THINK)||'medium'; }
 function setModelUI(m){ var sel=$('#modelSel'), found=false; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value===m){ found=true; break; } }
   if(found){ sel.value=m; $('#modelCustom').style.display='none'; } else { sel.value='__custom'; $('#modelCustom').style.display='block'; $('#modelCustom').value=m; } }
-function readModelUI(){ var v=$('#modelSel').value; if(v==='__custom') v=$('#modelCustom').value.trim(); return v||'gemini-3.8-flash'; }
+function readModelUI(){ var v=$('#modelSel').value; if(v==='__custom') v=$('#modelCustom').value.trim(); return v||(uiProvider()==='claude'?CLAUDE.list[0][0]:'gemini-3.8-flash'); }
 $('#modelSel').addEventListener('change', function(){ $('#modelCustom').style.display=this.value==='__custom'?'block':'none'; });
 function refreshModelList(key){
   return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key)).then(function(r){ return r.ok?r.json():null; }).then(function(j){
@@ -791,26 +845,37 @@ function refreshModelList(key){
     var cur=readModelUI(), sel=$('#modelSel'); sel.innerHTML='';
     names.forEach(function(n,i){ var o=document.createElement('option'); o.value=n; o.textContent=n+(i===0?' (최신)':''); sel.appendChild(o); });
     var oc=document.createElement('option'); oc.value='__custom'; oc.textContent='직접 입력…'; sel.appendChild(oc);
-    setModelUI(cur); return names.length;
+    geminiModelOptions=sel.innerHTML; setModelUI(cur); return names.length;
   }).catch(function(){ return 0; });
 }
 function getStyles(){ try{ return JSON.parse(localStorage.getItem(LS_STYLE)||'[]'); }catch(e){ return []; } }
 function refreshKeyBtn(){ var has=!!getKey(); settingsBtn.className=has?'':'nokey'; settingsBtn.textContent=has?'⚙️ 설정':'⚙️ API 키 필요'; }
 settingsBtn.addEventListener('click', function(){
   settings.classList.toggle('on');
-  if(settings.classList.contains('on')){ $('#apiKey').value=getKey(); setModelUI(getModel()); $('#thinkSel').value=getThink(); var st=getStyles(); $('#style1').value=st[0]||''; $('#style2').value=st[1]||''; }
+  if(settings.classList.contains('on')){ paintProvider(getProvider()); $('#thinkSel').value=getThink(); var st=getStyles(); $('#style1').value=st[0]||''; $('#style2').value=st[1]||''; }
 });
+$('#providerSel').addEventListener('change', function(){ paintProvider(uiProvider()); });
 $('#saveKeyBtn').addEventListener('click', function(){
   var k=$('#apiKey').value.trim(); if(!k){ setKeyStatus('키를 입력해 주세요.',true); return; }
-  localStorage.removeItem(LS_KEY); sessionStorage.removeItem(LS_KEY);
-  if($('#keyPersist').value==='local') localStorage.setItem(LS_KEY,k); else sessionStorage.setItem(LS_KEY,k);
-  localStorage.setItem(LS_MODEL,readModelUI()); localStorage.setItem(LS_THINK,$('#thinkSel').value);
-  setKeyStatus('저장했어요. "연결 테스트"로 확인해 보세요.',false); refreshKeyBtn();
+  var p=uiProvider(), name=keyName(p);                    // 저장하면 창에서 고른 AI가 '사용할 AI'가 된다
+  localStorage.removeItem(name); sessionStorage.removeItem(name);
+  if($('#keyPersist').value==='local') localStorage.setItem(name,k); else sessionStorage.setItem(name,k);
+  localStorage.setItem(p==='claude'?LS_CLAUDE_MODEL:LS_MODEL,readModelUI()); localStorage.setItem(LS_PROVIDER,p);
+  if(p!=='claude') localStorage.setItem(LS_THINK,$('#thinkSel').value);
+  setKeyStatus('저장했어요. 사용할 AI: '+(p==='claude'?'Claude':'Gemini')+' · "연결 테스트"로 확인해 보세요.',false); refreshKeyBtn();
 });
-$('#clearKeyBtn').addEventListener('click', function(){ localStorage.removeItem(LS_KEY); sessionStorage.removeItem(LS_KEY); $('#apiKey').value=''; setKeyStatus('키를 삭제했어요.',false); refreshKeyBtn(); });
+$('#clearKeyBtn').addEventListener('click', function(){ var name=keyName(uiProvider()); localStorage.removeItem(name); sessionStorage.removeItem(name); $('#apiKey').value=''; setKeyStatus((uiProvider()==='claude'?'Claude':'Gemini')+' 키를 삭제했어요.',false); refreshKeyBtn(); });
 $('#testKeyBtn').addEventListener('click', function(){
-  var k=$('#apiKey').value.trim()||getKey(); if(!k){ setKeyStatus('키를 먼저 입력해 주세요.',true); return; }
+  var k=$('#apiKey').value.trim()||keyOf(uiProvider()); if(!k){ setKeyStatus('키를 먼저 입력해 주세요.',true); return; }
   setKeyStatus('확인 중…',false);
+  if(uiProvider()==='claude'){
+    var tm=readModelUI();
+    fetch(CLAUDE.url,{method:'POST',headers:claudeHeaders(k),body:JSON.stringify({model:tm,max_tokens:1024,messages:[{role:'user',content:'연결 확인용 요청입니다. "확인"이라고만 답하세요.'}]})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(claudeErrorKo(r.status,(j.error&&j.error.message)||'')); }); })
+      .then(function(){ setKeyStatus('✅ 연결 성공! '+tm+' 모델로 글 생성을 사용할 수 있어요. "저장"을 눌러야 적용됩니다.',false); })
+      .catch(function(e){ setKeyStatus('❌ 연결 실패: '+(e.message==='Failed to fetch'?'네트워크 연결을 확인해 주세요.':e.message),true); });
+    return;
+  }
   fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(k))
     .then(function(r){ return r.ok?r.json():r.json().then(function(j){ throw new Error((j.error&&j.error.message)||('HTTP '+r.status)); }); })
     .then(function(){ return refreshModelList(k); })
@@ -1102,9 +1167,28 @@ function formWithFiles(){
 }
 function pdfParts(){ var out=[]; attachments.forEach(function(a){ if(a.kind==='pdf'){ out.push({text:'--- 첨부 PDF: '+a.name+' ---'}); out.push({inline_data:{mime_type:'application/pdf',data:a.data}}); } else if(a.kind==='image'){ out.push({text:'--- 첨부 자료 사진(수업안·활동지 등, 학생 사진 아님): '+a.name+' — 내용을 읽어 자료로 활용 ---'}); out.push({inline_data:{mime_type:'image/jpeg',data:a.data}}); } }); return out; }
 
+// Claude로 같은 요청 — JSON 전용 모드 대신 지시문(과 스키마 설명)으로 JSON을 받는다. 사진·PDF는 Claude 형식으로 바꿔 보낸다.
+function callClaude(parts, schema, key, model){
+  var note='\n\n[출력 형식] JSON만 출력하세요. 코드블록(```)이나 설명 문장을 붙이지 마세요.'+(schema?'\n아래 스키마의 필드 이름과 자료형을 그대로 지키세요.\n'+JSON.stringify(schema):'');
+  var body=JSON.stringify({model:model,max_tokens:16384+12000,messages:[{role:'user',content:toClaudeContent(parts.concat([{text:note}]))}]});
+  var send=function(){ return fetch(CLAUDE.url,{method:'POST',headers:claudeHeaders(key),body:body}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {r:r,j:j}; }); }); };
+  return send().then(function(x){                       // 순간 몰림(429)·일시 혼잡(529·503)은 5초 뒤 한 번만 다시 시도 — 크레딧 부족은 제외
+    var raw=(x.j.error&&x.j.error.message)||'';
+    if([429,529,503].indexOf(x.r.status)>=0&&!/credit balance|billing/i.test(raw)) return new Promise(function(ok){ setTimeout(ok,5000); }).then(send);
+    return x;
+  }).then(function(x){
+    if(!x.r.ok) throw new Error(claudeErrorKo(x.r.status,(x.j.error&&x.j.error.message)||''));
+    if(x.j.stop_reason==='refusal') throw new Error('AI가 응답을 거절했어요. 입력 내용을 조금 바꿔보세요.');
+    var text=(x.j.content||[]).filter(function(b){ return b.type==='text'; }).map(function(b){ return b.text||''; }).join('');
+    var cut=x.j.stop_reason==='max_tokens', obj=YC.parseJSON(text);
+    if(!obj) throw new Error('응답을 해석하지 못했어요'+(cut?' (너무 길어 잘렸어요 — 글 길이를 줄여보세요)':'')+'. 다시 시도해 주세요.');
+    obj._truncated=cut; return obj;
+  });
+}
 function callGemini(parts, schema){
   var key=getKey(), model=getModel();
   if(!key) return Promise.reject(new Error('API 키가 없어요. 오른쪽 위 ⚙️에서 설정해 주세요.'));
+  if(getProvider()==='claude') return callClaude(parts, schema, key, model);
   return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key),{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:YC.genConfig(model,schema,getThink())})})
   .then(function(r){ return r.json().then(function(j){

@@ -1,6 +1,6 @@
 /* 수업 기록 블로그 도우미 · 영쌤클래스 — 서비스 워커
    © 2026 영쌤클래스 · 교육용으로 제작 · 무단 복제·재배포 금지 */
-var VERSION = 'v3';
+var VERSION = 'v4';
 var SHELL = 'shell-' + VERSION;   // 앱 자체 파일
 var ASSET = 'asset-' + VERSION;   // 외부 라이브러리·모델·교육과정 데이터
 
